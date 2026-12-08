@@ -1,0 +1,13 @@
+Juswrk working site - 7 December 2026
+New socket runs require circuit cable and route selection before Add to project.
+Other point installation selectors can choose a new circuit/run or use existing wiring.
+Ring starting point: 2.5 mm² Twin & Earth, two cut lengths. Radial: 4 mm². Lighting: 1.5 mm².
+These are preliminary choices, subject to complete installation design and assessment.
+Cable can be ordered as whole-metre cuts or 100 m rolls at existing catalogue rates.
+Each selection saves its own cable and route sections with the fitting group.
+Routing is charged once per circuit and is a labour/tools charge, separate from cable.
+Existing route rates and socket chase/floorboard supplements are unchanged.
+Supply-and-install quotation only; wholesale/supply-only fitting kit pricing is deferred.
+No minimum route-to-purchased-cable comparison has been introduced.
+Legacy saved links and existing project items remain supported.
+EPES release files have not been updated with this experiment.

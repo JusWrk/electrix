@@ -1,0 +1,6 @@
+7 December 2026
+Cable, general route, circuit route, spur route, smoke cable and outdoor supply-distance steppers now move in 1 m increments.
+Historical fractional measurements are retained; the automatic FCU 0.5 m connection allowance is unchanged.
+Travel area is now Job area. The five property choices are Occupied home, Unoccupied residence, Retail, Commercial and Industrial, directly underneath.
+Property choice is saved in shared projects and shown on quotations/PDFs. Existing room and detector location records are retained separately.
+Juswrk working site only. EPES release unchanged.

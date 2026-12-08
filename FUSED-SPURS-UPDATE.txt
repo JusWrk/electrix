@@ -1,0 +1,11 @@
+Juswrk working site - 7 December 2026
+31 FCU variants imported from the selected Rexel spurs basket. One 20 A unfused switched outlet is retained in source records but excluded from FCU choices.
+Images named from listing titles, with product codes to prevent duplicate filenames.
+Replacement: displayed Rexel unit price + £25 each.
+New location: unit price + backbox/fitting (£25 surface, £15 cavity, £35 chased) + connection (£40 existing ring via JB, £45 new fuseboard circuit) + selected route labour + cable.
+New-location cable is measured route + 0.5 m connections per spur. No route labour is charged on the extra 0.5 m.
+2.5 mm² Twin & Earth defaults to £1.98/m; 4 mm² is available at £2.80/m.
+Quantities repeat the new location and route package per spur; each route distance is explicitly per location.
+No minimum distance rule added. The original distance is an estimate; the measured route controls cable quantities.
+Customer listing titles omit manufacturer names; purchasing references are retained in quotation lines.
+Includes FCU use guide and saved-project/quotation integration. Sockets and EPES release are unchanged.

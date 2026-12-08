@@ -1,0 +1,11 @@
+export const kitchenIds=['50','51','52','53','54','55','56','57','58','59','60','61','62','63'];
+export const kitchenBases={kit:'50',kit2:'62',kit8:'63','2zone':'59','4zone':'60','8zone':'61'};
+export function kitchenItems({base='kit',sensors=0,callPoints=0,cableRolls=0,batteryPairs=1,mountingKits=0,combined=0,strobe=0,sounders=0}={}){
+  if(!Object.hasOwn(kitchenBases,base))throw new RangeError('Choose the kit or a 2-, 4- or 8-zone panel.');
+  const counts=[sensors,callPoints,cableRolls,batteryPairs,mountingKits,combined,strobe,sounders];
+  if(counts.some(q=>!Number.isInteger(q)||q<0||q>100))throw new RangeError('Enter whole-number quantities from 0 to 100.');
+  return [{type:'fitting',id:kitchenBases[base],qty:1,supply:'supply',mode:'new'},...kitchenIds.slice(1,9).flatMap((id,i)=>counts[i]?[{type:'fitting',id,qty:counts[i],supply:'supply',mode:'new'}]:[])];
+}
+export function replaceKitchenItems(cart,options){const result=[...cart.filter(item=>!kitchenIds.includes(item.id)),...kitchenItems(options)];if(result.length>50)throw new RangeError('Your project has reached 50 item lines.');return result;}
+
+export function kitchenPictures(item){if(!item||!kitchenIds.includes(item.id))return [];const q=item.qty;if(['59','60','61'].includes(item.id))return [{key:'panel-photo',name:({'59':'2-zone fire alarm panel','60':'4-zone fire alarm panel','61':'8-zone fire alarm panel'})[item.id],qty:q}];return ['50','62','63'].includes(item.id)?[{key:'kit',name:'Commercial kitchen kit · shared product photo',qty:q},{key:'panel-photo',name:`${({'50':4,'62':2,'63':8})[item.id]}-zone fire alarm panel`,qty:q},{key:'heat-smoke',name:'Heat and smoke detector without sounder',qty:7*q},{key:'callpoint',name:'Manual call point',qty:2*q}]:[{key:({'51':'heat-smoke','52':'callpoint','53':'cable','54':'battery','55':'mounting-montage','56':'combined','57':'strobe','58':'sounder'})[item.id],name:({'51':'Additional heat and smoke detector without sounder','52':'Additional call point','53':'Red FP200 cable roll (100 m)','54':'Fire alarm battery · installation included','55':'Mounting kit','56':'Combined detector and sounder','57':'Heat, smoke and strobe detector including base','58':'Additional fire alarm sounder'})[item.id],qty:item.id==='54'?2*q:q}];}
