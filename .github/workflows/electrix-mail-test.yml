@@ -1,0 +1,61 @@
+name: Electrix Gmail SMTP test
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: electrix-smtp-test
+  cancel-in-progress: false
+
+jobs:
+  send-test:
+    name: Send a test to the owner inbox
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send through Gmail SMTP
+        env:
+          APP_MAIL_ELECTRIX: ${{ secrets.APP_MAIL_ELECTRIX }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import smtplib
+          import ssl
+          import sys
+          from email.message import EmailMessage
+          from email.utils import formataddr, formatdate, make_msgid
+
+          sender = "4siteonline@gmail.com"
+          password = "".join(os.environ.get("APP_MAIL_ELECTRIX", "").split())
+          if not password:
+              sys.exit("APP_MAIL_ELECTRIX is missing. Add it as a repository Actions secret.")
+
+          message = EmailMessage()
+          message["From"] = formataddr(("Electrix", sender))
+          message["To"] = sender
+          message["Reply-To"] = sender
+          message["Subject"] = "Electrix SMTP connection test"
+          message["Date"] = formatdate(localtime=False)
+          message["Message-ID"] = make_msgid()
+          message.set_content(
+              "Electrix has successfully connected to Gmail SMTP.\n\n"
+              "This test was sent from and to 4siteonline@gmail.com.\n"
+              "The Google app password remained in GitHub Actions secrets.\n\n"
+              "Customer quotation sending is not enabled by this test.\n"
+          )
+          try:
+              with smtplib.SMTP_SSL(
+                  "smtp.gmail.com", 465,
+                  context=ssl.create_default_context(), timeout=30
+              ) as smtp:
+                  smtp.login(sender, password)
+                  smtp.send_message(message)
+          except smtplib.SMTPAuthenticationError:
+              sys.exit("Gmail refused sign-in. Check that APP_MAIL_ELECTRIX contains the Google app password for the sender account.")
+          except (smtplib.SMTPException, OSError):
+              sys.exit("The SMTP test failed. Check Gmail access and retry; credentials were not logged.")
+          print("Gmail accepted the test email for delivery to the owner inbox.")
+          PY
