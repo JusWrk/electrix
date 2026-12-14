@@ -54,6 +54,43 @@ small{display:block;margin-top:9px}
 </form>
 <div id="click-verification"></div></main><script type="module" src="webnest-click.js"></script>
 <script type="module" src="webnest-enquiry.js"></script>
+<details style="padding:.75rem 1rem;font:inherit">
+  <summary>Website analytics</summary>
+  <p>We use Cloudflare Web Analytics to count page visits and improve Electrix.</p>
+  <label><input type="checkbox" data-electrix-analytics-optout> Turn off website analytics on this browser</label>
+  <p data-electrix-analytics-status role="status"></p>
+</details>
+<script>
+(() => {
+  const optOut = document.querySelector('[data-electrix-analytics-optout]');
+  const status = document.querySelector('[data-electrix-analytics-status]');
+  const key = 'electrix-analytics-optout';
+  try {
+    optOut.checked = localStorage.getItem(key) === 'yes';
+    optOut.addEventListener('change', () => {
+      try {
+        localStorage.setItem(key, optOut.checked ? 'yes' : 'no');
+        status.textContent = optOut.checked
+          ? 'Analytics is off for future page loads on this browser.'
+          : 'Analytics is on for future page loads on this browser.';
+      } catch {
+        status.textContent = 'Your browser could not save this setting.';
+      }
+    });
+  } catch {
+    optOut.disabled = true;
+    status.textContent = 'Analytics is off because this browser could not read your setting.';
+    return;
+  }
+  if (optOut.checked) return;
+  const beacon = document.createElement('script');
+  beacon.type = 'module';
+  beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  beacon.setAttribute('data-cf-beacon', '{"token":"88cc879a4e84496eb1bc377b242f03a3"}');
+  document.body.append(beacon);
+})();
+</script>
 </body>
 </html>
+
 
