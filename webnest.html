@@ -46,40 +46,14 @@ small{display:block;margin-top:9px}
 <label class="option"><input type="checkbox" name="interest" value="Booking and enquiry form">Booking and enquiry forms</label>
 </fieldset>
 <p id="selection-status" role="status"></p>
-<label class="field">Your name<input name="name" autocomplete="name" maxlength="100"></label>
-<label class="field">Your email<input name="email" type="email" autocomplete="email" maxlength="160"></label>
+<label class="field">Your name<input name="name" autocomplete="name" maxlength="100" required></label>
+<label class="field">Your email<input name="email" type="email" autocomplete="email" maxlength="160" required></label>
 <label class="field">Anything else you’d like us to know?<textarea name="message" rows="4" maxlength="650"></textarea></label>
-<button type="submit">Open email draft</button>
-<small>Your email app opens a draft addressed to Marc and Claire. Review it and press Send.</small>
+<div id="enquiry-verification"></div><button type="submit">Send enquiry</button>
+<small>Your selections and contact details will be sent to Marc and Claire.</small>
 </form>
 <div id="click-verification"></div></main><script type="module" src="webnest-click.js"></script>
-<script>
-const form = document.querySelector('#interest');
-const status = document.querySelector('#selection-status');
-form.addEventListener('change', () => { status.textContent = ''; });
-form.addEventListener('submit', event => {
-  event.preventDefault();
-  const data = new FormData(form);
-  const interests = data.getAll('interest');
-  if (!interests.length) {
-    status.textContent = 'Choose at least one checkbox.';
-    form.querySelector('input[type="checkbox"]').focus();
-    return;
-  }
-  const body = [
-    'WebNest enquiry from Electrix',
-    '',
-    ...interests.map(interest => '- ' + interest),
-    '',
-    'Name: ' + (data.get('name').trim() || 'Not provided'),
-    'Email: ' + (data.get('email').trim() || 'Reply to the sender'),
-    'Notes: ' + (data.get('message').trim() || 'None'),
-  ].join('\r\n');
-  location.href = 'mailto:4siteonline@gmail.com,rhindclaire@icloud.com'
-    + '?subject=' + encodeURIComponent('WebNest enquiry from Electrix')
-    + '&body=' + encodeURIComponent(body);
-  status.textContent = 'Review the draft in your email app, then press Send.';
-});
-</script>
+<script type="module" src="webnest-enquiry.js"></script>
 </body>
 </html>
+
