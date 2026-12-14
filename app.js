@@ -1,3 +1,4 @@
+import { quoteNotificationsEnabled, queueQuoteEvent } from './quote-notifications.js?v=20261213-mail';
 import {propertyTypes} from './property-types.js?v=20261208-github';
 import {spurCosts} from './fused-spurs.js?v=20261208-github';
 import {mountSpurPlanner} from './fused-spur-ui.js?v=20261208-github';
@@ -34,6 +35,49 @@ const servicePhotos = {
 };
 const categories = [ ['sockets','Sockets'], ['spurs','Fused Spurs'], ['rewire','House rewire'], ['boards','Fuseboards'], ['lights','Lighting'], ['automation','Automation'], ['fans','Fans'], ['showers','Showers'], ['cookers','Cookers'], ['cable','Cable supply'], ['security','Security & Fire'] ];
 let state = example();
+let quoteReference = crypto.randomUUID();
+let sentQuote = false;
+let quoteChangeTimer;
+let lastQuoteText = '';
+const pendingQuoteEvents = new Set();
+if (quoteNotificationsEnabled()) $('quote-alert-disclosure').hidden = false;
+
+function reportQuoteEvent(event) {
+  if (!quoteNotificationsEnabled()) return;
+  const result = calculate(state);
+  if (!result.active || !outdoorRouteStatus(state).valid || (state.customWorkArea && !validCustomWorkArea(state))) return;
+  const progress = projectProgress(state, {viewed: viewedQuoteKey === JSON.stringify(state), prepared: !!preparedAgreementKey && preparedAgreementKey === agreementKey()}).value;
+  const quote_text = [
+    ...quotationBlocks(state).map(block => block.text),
+    isCableSupplyOnly(state) ? 'Cable supply only. Subject to confirmation.' : installationScope,
+  ].join('\n');
+  if (event === 'changed' && (!sentQuote || quote_text === lastQuoteText)) return;
+  if (event === 'viewed' && progress >= 90 && !sentQuote) event = 'quote_ready';
+  const reference = quoteReference;
+  const payload = {event, reference, progress, total: result.total, quote_text};
+  const pendingKey = JSON.stringify(payload);
+  if (pendingQuoteEvents.has(pendingKey)) return;
+  pendingQuoteEvents.add(pendingKey);
+  queueQuoteEvent(payload, () => $('quotation').open ? $('quote-status').parentElement : $('feedback').parentElement)
+    .then(accepted => {
+      if (!accepted || quoteReference !== reference) return;
+      sentQuote = true;
+      lastQuoteText = quote_text;
+      scheduleQuoteChange();
+    })
+    .catch(() => {
+      if (quoteReference !== reference) return;
+      const status = $('quotation').open ? $('quote-status') : $('feedback');
+      status.textContent += ' The automatic quote notification could not be queued.';
+    })
+    .finally(() => pendingQuoteEvents.delete(pendingKey));
+}
+
+function scheduleQuoteChange() {
+  if (!sentQuote) return;
+  clearTimeout(quoteChangeTimer);
+  quoteChangeTimer = setTimeout(() => reportQuoteEvent('changed'), 1800);
+}
 let service = 'boards', selected = '2', mode = 'replace', boardSize = 12;
 let outdoorRange = false;
 let isExample = false;
@@ -68,6 +112,7 @@ function readLink() {
     const parsed=JSON.parse(decodeURIComponent(location.hash.slice(9)));
     if(!validState(parsed)) throw new Error('Invalid project');
     state=normaliseProject(parsed);isExample=false;
+    if (typeof parsed.quoteReference === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(parsed.quoteReference)) quoteReference = parsed.quoteReference;
     const board = state.cart.find(item => item.type === 'board');
     if(state.projectType==='rewire'){service='rewire';}
     else if(board) { service='boards'; boardSize=board.ways; }
@@ -421,7 +466,7 @@ function renderEstimate() {
   renderOutdoorRouting();renderRouteSelectionSummary();const outdoorCheck=outdoorRouteStatus(state);
   const missingArea=state.customWorkArea&&!validCustomWorkArea(state);$('view-quote').disabled=!result.active||missingArea||!outdoorCheck.valid;$('share').disabled=!result.active||missingArea;if(missingArea)$('empty-note').textContent='Name your work area to include it on the quotation.';
   if(!outdoorCheck.valid)$('empty-note').textContent='Outdoor routes incomplete. '+outdoorCheck.message;
-  $('rate-label').hidden=state.materials!=='extra';
+  $('rate-label').hidden=state.materials!=='extra';scheduleQuoteChange();
 }
 function syncInputs() {
   renderRooms();$('outdoor-supply-distance').value=state.outdoorSupplyDistance||'';
@@ -445,14 +490,14 @@ $('add-item').addEventListener('click',()=>{
 $('add-route').addEventListener('click',()=>{if(state.routes.length>=30){notice('Your project has reached 30 route sections.');return;}state.routes.push({id:'3',metres:0,cables:1});isExample=false;renderRoutes();renderEstimate();});
 $('location').addEventListener('change',()=>{state.location=Number($('location').value);renderEstimate();});$('area').addEventListener('change',()=>{state.customWorkArea=$('area').value==='__custom__';state.area=state.customWorkArea?'':$('area').value;syncWorkArea();renderEstimate();if(state.customWorkArea)$('custom-work-area').focus();});
 $('custom-work-area').addEventListener('input',()=>{state.area=$('custom-work-area').value.trim();renderEstimate();});
-for(const [id,key] of [['reference','jobReference'],['house-number','houseNumber'],['postcode','postcode'],['additional-description','additionalDescription'],['rewire-notes','rewireNotes']])$(id).addEventListener('input',()=>{state[key]=$(id).value;});
-$('postcode').addEventListener('change',()=>{state.postcode=$('postcode').value.trim().toUpperCase();$('postcode').value=state.postcode;});
+for(const [id,key] of [['reference','jobReference'],['house-number','houseNumber'],['postcode','postcode'],['additional-description','additionalDescription'],['rewire-notes','rewireNotes']])$(id).addEventListener('input',()=>{state[key]=$(id).value;scheduleQuoteChange();});
+$('postcode').addEventListener('change',()=>{state.postcode=$('postcode').value.trim().toUpperCase();$('postcode').value=state.postcode;scheduleQuoteChange();});
 $('material-mode').addEventListener('change',()=>{state.materials=$('material-mode').value;renderEstimate();});
 for(const [id,key,max] of [['cable-rate','cableRate',100000],['allowance','allowance',100000],['extras','extras',100000]])$(id).addEventListener('input',()=>{state[key]=bounded($(id),0,max);renderEstimate();});
-$('reset').addEventListener('click',()=>{spurPlanner.reset();circuitSelector.reset();closeRoomEditor();viewedQuoteKey='';preparedAgreementKey='';service='boards';boardSize=12;cctvDraftReady=false;gateDraftReady=false;kitchenDraftReady=false;$('kitchen-status').textContent='';$('cable-added').textContent='';$('gate-status').textContent='';$('cctv-status').textContent='';state={...example(),cart:[],routes:[],location:0,materials:'included',cableRate:0,allowance:0,extras:0,testing:0,vat:0};isExample=false;for(const id of ['customer-name','customer-phone','customer-contact','requested-date','access-start','access-end','access-notes'])$(id).value='';$('light-automation').checked=false;$('light-switches').checked=false;$('light-group-name').value='';$('switch-locations').value='1';$('quantity').value='1';history.replaceState(null,'',location.pathname+location.search);renderSelection();resetSmokeDraft();syncInputs();renderRoutes();renderEstimate();notice('Ready for a new project.');});
+$('reset').addEventListener('click',()=>{clearTimeout(quoteChangeTimer);quoteReference=crypto.randomUUID();sentQuote=false;lastQuoteText='';spurPlanner.reset();circuitSelector.reset();closeRoomEditor();viewedQuoteKey='';preparedAgreementKey='';service='boards';boardSize=12;cctvDraftReady=false;gateDraftReady=false;kitchenDraftReady=false;$('kitchen-status').textContent='';$('cable-added').textContent='';$('gate-status').textContent='';$('cctv-status').textContent='';state={...example(),cart:[],routes:[],location:0,materials:'included',cableRate:0,allowance:0,extras:0,testing:0,vat:0};isExample=false;for(const id of ['customer-name','customer-phone','customer-contact','requested-date','access-start','access-end','access-notes'])$(id).value='';$('light-automation').checked=false;$('light-switches').checked=false;$('light-group-name').value='';$('switch-locations').value='1';$('quantity').value='1';history.replaceState(null,'',location.pathname+location.search);renderSelection();resetSmokeDraft();syncInputs();renderRoutes();renderEstimate();notice('Ready for a new project.');});
 $('share').addEventListener('click',async()=>{
-  const url=new URL(location.href);url.hash='project='+encodeURIComponent(JSON.stringify(state));
-  try { await navigator.clipboard.writeText(url.href);history.replaceState(null,'',url.href);notice('Project link copied. You can paste it into Facebook or a message.'); }
+  const url=new URL(location.href);url.hash='project='+encodeURIComponent(JSON.stringify({...state,quoteReference}));
+  try { await navigator.clipboard.writeText(url.href);history.replaceState(null,'',url.href);notice('Project link copied. You can paste it into Facebook or a message.');reportQuoteEvent('shared'); }
   catch { const input=element('input');input.value=url.href;input.readOnly=true;input.setAttribute('aria-label','Project link to copy');$('feedback').replaceChildren(element('span','Copy this project link'),input);input.focus();input.select(); }
 });
 function quoteLine(name,basis,price,item) { const row=element('div',undefined,'quote-item'),description=element('div',name);if(basis)description.append(element('small',basis));if(item?.type==='fitting'&&socketIds.includes(item.id)){
@@ -477,7 +522,7 @@ function renderQuotation(){
     else $('quote-content').append(element(block.kind==='heading'?'h3':'p',block.text));
   }
 }
-$('view-quote').addEventListener('click',()=>{if(!outdoorRouteStatus(state).valid){notice(outdoorRouteStatus(state).message);return;}const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());$('requested-date').min=['year','month','day'].map(type=>parts.find(part=>part.type===type).value).join('-');$('quote-status').textContent='';renderQuotation();$('quotation').showModal();viewedQuoteKey=JSON.stringify(state);preparedAgreementKey='';renderProgress();});
+$('view-quote').addEventListener('click',()=>{if(!outdoorRouteStatus(state).valid){notice(outdoorRouteStatus(state).message);return;}const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());$('requested-date').min=['year','month','day'].map(type=>parts.find(part=>part.type===type).value).join('-');$('quote-status').textContent='';renderQuotation();$('quotation').showModal();viewedQuoteKey=JSON.stringify(state);preparedAgreementKey='';renderProgress();reportQuoteEvent('viewed');});
 $('close-quote').addEventListener('click',()=>$('quotation').close());$('print-quote').addEventListener('click',()=>{renderQuotation();window.print();});
 function requestedAttendance(){return {date:$('requested-date').value,start:$('access-start').value,end:$('access-end').value,notes:$('access-notes').value.trim()};}
 $('accept-quote').addEventListener('click',()=>{
@@ -529,7 +574,7 @@ function downloadQuotation(file) {
 }
 $('save-quote').addEventListener('click',async()=>{
   const button=$('save-quote');button.disabled=true;
-  try{downloadQuotation(await quotationFile());$('quote-status').textContent='PDF download started. You can attach it in Gmail and send a copy to 4siteonline@gmail.com.';}
+  try{downloadQuotation(await quotationFile());$('quote-status').textContent='PDF download started.';reportQuoteEvent('saved');}
   catch{$('quote-status').textContent='The PDF could not be created. Please try again or use Print and choose Save as PDF.';}
   finally{button.disabled=false;}
 });
@@ -539,7 +584,7 @@ $('email-quote').addEventListener('click',async()=>{
     const file=await quotationFile();
     if(navigator.canShare?.({files:[file]})){
       await navigator.share({files:[file],title:'Juswrk quotation',text:'Please send a copy of this quotation to 4siteonline@gmail.com.'});
-      $('quote-status').textContent='PDF shared. Send the message in Gmail to email your copy.';
+      $('quote-status').textContent='PDF shared. Send the message in Gmail to email your copy.';reportQuoteEvent('shared');
     } else {
       downloadQuotation(file);
       $('quote-status').textContent='PDF download started. Attach this file to the prepared email before sending. Nothing has been sent automatically.';
