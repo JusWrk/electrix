@@ -27,7 +27,7 @@ function loadTurnstile() {
   });
 }
 
-async function verify(reference, mount) {
+export async function verify(reference, mount, action = 'quote-event') {
   const api = await loadTurnstile();
   const host = document.createElement('div');
   mount.append(host);
@@ -37,7 +37,7 @@ async function verify(reference, mount) {
       const fail = () => reject(new Error('Quote verification did not complete'));
       timer = setTimeout(fail, 45000);
       widget = api.render(host, {
-        sitekey: turnstileSiteKey, action: 'quote-event', cData: reference,
+        sitekey: turnstileSiteKey, action, ...(reference ? {cData: reference} : {}),
         execution: 'execute', appearance: 'interaction-only', retry: 'never',
         callback: resolve, 'error-callback': fail, 'expired-callback': fail,
         'timeout-callback': fail,
@@ -78,3 +78,4 @@ export function queueQuoteEvent(quote, mount) {
   queue = result.catch(() => {});
   return result;
 }
+
