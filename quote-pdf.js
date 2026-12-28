@@ -11,9 +11,27 @@ export async function buildQuotePdf(PDFLib, quote, logoBytes) {
   let page, y;
   function newPage() {
     page = pdf.addPage([595.28, 841.89]);
-    if (logo) page.drawImage(logo, { x:44, y:758, width:180, height:180*logo.height/logo.width });
-    else page.drawText('Juswrk - Getting you connected', {x:44,y:790,size:17,font:bold,color:teal});
-    page.drawText('07799 123 067', {x:425,y:787,size:11,font:bold,color:teal});
+
+    const home='https://juswrk.github.io/electrix/';
+    function link(url,x,y,w,h){
+      const annotation=pdf.context.obj({Type:'Annot',Subtype:'Link',Rect:[x,y,x+w,y+h],Border:[0,0,0],A:{Type:'Action',S:'URI',URI:PDFLib.PDFString.of(url)}});
+      page.node.addAnnot(pdf.context.register(annotation));
+    }
+    if(logo) page.drawImage(logo,{x:40,y:761,width:180,height:180*logo.height/logo.width});
+    else page.drawText('JusWrk',{x:44,y:790,size:17,font:bold,color:teal});
+    link(home,40,761,180,60);
+    page.drawText('Electrical services, made simple.',{x:242,y:804,size:13,font:bold,color:ink});
+    function action(label,url,x,y,size=10,color=teal){
+      page.drawText(label,{x,y,size,font:bold,color});
+      link(url,x,y-3,bold.widthOfTextAtSize(label,size),size+6);
+    }
+    action('07799 123 067','tel:+447799123067',242,782,13);
+    action('WhatsApp','https://wa.me/447799123067',350,782);
+    action('Arrange a call-out','https://wa.me/447799123067?text=I%20would%20like%20to%20arrange%20a%20call-out',428,782,11,rgb(.72,.1,.14));
+    action('Services',home,242,761);
+    action('Project gallery','https://juswrk.github.io/devalec/gallery.html',310,761);
+    action('YouTube','https://juswrk.github.io/tuuunz/',404,761);
+    action('Facebook','https://www.facebook.com/Electricians.EllesmerePort.Electrics/',475,761);
     page.drawLine({start:{x:44,y:746},end:{x:551,y:746},thickness:1,color:teal});
     y=720;
   }

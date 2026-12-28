@@ -19,7 +19,7 @@ import {projectProgress} from './progress.js?v=20261208-github';
 import {attendanceRequest,attendanceError} from './acceptance.js?v=20261208-github';
 import {indoorSocketIds,outdoorIds,socketIds,isLightingItem,securityLightIds,addProjectSelection,removeProjectSelection} from './project-options.js?v=20261208-github';
 import { lightingGroups, fanItems, lightingItemIds } from './lighting.js?v=20261208-github';
-import { buildQuotePdf } from './quote-pdf.js?v=20261208-github';
+import { buildQuotePdf } from './quote-pdf.js?v=20261228-header';
 import { data } from './data.js?v=20261208-github';
 import { example, validState, itemDetails, calculate, routeMix, money, jobDetails, quoteItems, normaliseProject, quotationBlocks, selectedRoomWorkArea } from './model.js?v=20261208-github';
 const $ = id => document.getElementById(id);
